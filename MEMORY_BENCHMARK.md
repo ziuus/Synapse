@@ -1,4 +1,6 @@
-# Native vector memory retrieval benchmark
+# Native vector memory retrieval benchmark (historical baseline)
+
+**Historical result:** the measured module is the pre-streaming blob; this is not a current-source performance result. The [paired streaming benchmark](MEMORY_STREAMING_BENCHMARK.md) separately reports the newer implementation. Raw historical samples are unchanged.
 
 Measured **January 1, 2027** against the actual local `VectorMemory.search` implementation. The fixtures are deterministic fictional 128-dimensional vectors, not real memories or model outputs. The benchmark substitutes a fixed query vector, blocks HTTP and does not call an embedding provider, open personal messages or initialize the complete assistant.
 
