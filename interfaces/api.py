@@ -22,12 +22,7 @@ from skills.ui_control import mouse_click, type_text, press_key
 import psutil
 from core.logger import get_logger
 import interfaces.db as db
-try:
-    from skills.web_search import search_internet, format_search_results
-except ImportError:
-    log.warning("duckduckgo-search not installed. Search Skill disabled.")
-    def search_internet(*args, **kwargs): return []
-    def format_search_results(*args, **kwargs): return "Search Skill unavailable."
+from skills.web_search import manual_search_from_user_message
 from fastapi import UploadFile, File
 
 log = get_logger("synapse.api")
@@ -128,10 +123,6 @@ async def export_session(session_id: str):
         md += f"## {role}\n{m['content']}\n\n---\n\n"
     return {"markdown": md}
 
-def detect_search_intent(query: str) -> bool:
-    keywords = ["news", "weather", "today", "current", "latest", "who is", "what is happening", "results", "price"]
-    return any(kw in query.lower() for kw in keywords)
-
 @app.post("/api/sessions/{session_id}/chat")
 async def chat_endpoint(session_id: str, req: ChatRequest):
     if not req.message.strip():
@@ -170,17 +161,14 @@ async def chat_endpoint(session_id: str, req: ChatRequest):
         if cmd_type:
             model_type, model_name, processed_query, reason = cmd_type, cmd_model, cmd_query, cmd_reason
 
-        # 1. Collaborative Loop: Check if chaining is needed
-        is_chained = "research" in req.message.lower() and ("code" in req.message.lower() or "python" in req.message.lower())
-        search_context = ""
-        
-        if is_chained:
-            yield "💭 *Council Deliberation: Multi-expert chain detected...*\n\n"
-            results = search_internet(req.message)
-            search_context = f"\nRESEARCH DATA FOUND:\n{format_search_results(results)}\n"
-            yield "🔍 *Researcher has completed data retrieval. Handing off to Coder expert...*\n\n"
-            model_type, model_name, reason = "code", switcher.models["code"]["name"], "chained handoff (search -> code)"
-        
+        # The sole built-in external search boundary receives the current raw user message.
+        # Never send processed queries, retrieved memory, history or attached content.
+        search_notice = ""
+        search_context = "No external web search was performed for this message."
+        manual_search = manual_search_from_user_message(req.message)
+        if manual_search is not None:
+            search_notice, search_context = manual_search
+
         # 2. Vector Memory (RAG)
         rag_context = ""
         try:
@@ -189,13 +177,6 @@ async def chat_endpoint(session_id: str, req: ChatRequest):
                 rag_context = "\n\nRELEVANT PAST KNOWLEDGE:\n" + "\n".join([f"- {m['content']}" for m in relevant if m['similarity'] > 0.7])
         except Exception as e:
             log.warn(f"RAG search failed: {e}")
-
-        # 3. Web Search Fallback
-        is_searching = detect_search_intent(processed_query) and not is_chained
-        if is_searching:
-            yield "💭 *Searching the neural web for real-time data...*\n\n"
-            results = search_internet(processed_query)
-            search_context = format_search_results(results)
 
         # 4. Message Construction
         history = db.get_messages(session_id)[-10:]
@@ -206,11 +187,13 @@ async def chat_endpoint(session_id: str, req: ChatRequest):
         
         full_messages = [
             {"role": "system", "content": role_system_prompt},
-            {"role": "system", "content": f"Real-time Context: {search_context}" if search_context else "No real-time context available."}
+            {"role": "system", "content": search_context}
         ] + history_msgs
 
         # 5. Model Execution
-        full_response = ""
+        full_response = search_notice
+        if search_notice:
+            yield search_notice
         for token in manager.chat_stream(model_name, full_messages):
             full_response += token
             yield token
