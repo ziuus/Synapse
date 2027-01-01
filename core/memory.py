@@ -1,3 +1,4 @@
+import heapq
 import json
 import sqlite3
 import numpy as np
@@ -5,11 +6,13 @@ from pathlib import Path
 import requests
 from contextlib import closing
 
-def _unit_vector(value):
+def _unit_vector(value, expected_shape=None):
     """Return a finite one-dimensional unit vector or None."""
     try:
         vector = np.asarray(value, dtype=np.float64)
-        if vector.ndim != 1 or not vector.size or not np.isfinite(vector).all():
+        if (vector.ndim != 1 or not vector.size
+                or (expected_shape is not None and vector.shape != expected_shape)
+                or not np.isfinite(vector).all()):
             return None
         with np.errstate(over="ignore", invalid="ignore", under="ignore"):
             norm = np.linalg.norm(vector)
@@ -68,22 +71,34 @@ class VectorMemory:
         if query_vec is None:
             return []
 
+        # Keep only the requested best rows and stream the SQLite cursor.
+        # The secondary key preserves the previous stable sort's order for
+        # equal scores (SQL message ID order), including cutoff ties.
+        top = []
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 "SELECT m.*, e.vector FROM messages m JOIN embeddings e ON m.id = e.message_id ORDER BY m.id"
-            ).fetchall()
+            )
+            for order, row in enumerate(rows):
+                try:
+                    vec = _unit_vector(json.loads(row["vector"]), query_vec.shape)
+                except (ValueError, TypeError):
+                    continue
+                if vec is None:
+                    continue
+                similarity = float(np.dot(query_vec, vec))
+                # Unit-vector dot products are finite; scalar clipping avoids
+                # allocating a NumPy array for every similarity.
+                if similarity > 1.0:
+                    similarity = 1.0
+                elif similarity < -1.0:
+                    similarity = -1.0
+                key = (similarity, -order)
+                if len(top) < limit:
+                    heapq.heappush(top, (*key, row["content"], row["role"]))
+                elif key > top[0][:2]:
+                    heapq.heapreplace(top, (*key, row["content"], row["role"]))
 
-        results = []
-        for row in rows:
-            try:
-                vec = _unit_vector(json.loads(row["vector"]))
-            except (ValueError, TypeError):
-                continue
-            if vec is None or vec.shape != query_vec.shape:
-                continue
-            similarity = float(np.clip(np.dot(query_vec, vec), -1.0, 1.0))
-            results.append({"content": row["content"], "role": row["role"], "similarity": similarity})
-
-        results.sort(key=lambda x: x["similarity"], reverse=True)
-        return results[:limit]
+        return [{"content": content, "role": role, "similarity": similarity}
+                for similarity, _, content, role in sorted(top, reverse=True)]
