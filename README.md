@@ -32,6 +32,8 @@ Zero-latency intent routing to specialized local nodes:
 
 ## 🏗️ Architecture
 
+For the implemented local vector memory path, see [Memory architecture](MEMORY_ARCHITECTURE.md) and the [measured synthetic retrieval benchmark](MEMORY_BENCHMARK.md). This scope does not certify the full assistant or its privacy/security.
+
 ```mermaid
 graph TD
     User([User Intent]) --> Switcher{Neural Switcher}

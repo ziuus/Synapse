@@ -1,0 +1,352 @@
+{
+  "format": "synapse-local-vector-retrieval-benchmark-v1",
+  "source_commit": "9e9354024ce45a445339976cd2df93416357a117",
+  "source_blob": "6132b66537699757c6bde0e11bc302bc19e51228",
+  "started_utc": "2027-01-01T12:31:19.288755+00:00",
+  "completed_utc": "2027-01-01T12:31:35.058437+00:00",
+  "scope": "actual VectorMemory.search over fictional SQLite JSON vectors and NumPy; synthetic query substitution and requests deny fixture, no provider or real user memory; not whole app/package",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpu_count": 9,
+    "affinity_cpu_count": 9,
+    "cgroup_cpu_max": null,
+    "cgroup_memory_max_bytes": null,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "sqlite": "3.55.0",
+    "blas_threads_requested": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    }
+  },
+  "method": {
+    "seed": 20270101,
+    "dimensions": 128,
+    "k": 5,
+    "clock": "perf_counter_ns",
+    "fresh_wall": "new Python process through JSON stdout/exit; includes imports, constructor, retrieval and serialization",
+    "fresh_search": "same fresh worker, timer around actual search method only",
+    "repeated_search": "one instantiated memory per sized fixture; three discarded warmups; each search opens its own SQLite connection; timer excludes verification",
+    "p50": "median",
+    "p95": "nearest rank ceil(.95*n)",
+    "query": "fixed synthetic 128-D unit basis vector via subclass; requests import replaced with fail-fast stub"
+  },
+  "workloads": {
+    "100": {
+      "fixture": {
+        "messages": 100,
+        "embeddings": 100,
+        "dimensions": 128,
+        "sqlite_file_bytes": 421888,
+        "vector_json_bytes": 241368,
+        "logical_rows_sha256": "57d47c8e079693f12a956360d7cc1a3162fd3244240636a9c90f0cd140634ac6",
+        "logical_rows_unchanged": true,
+        "sqlite_file_bytes_unchanged": true
+      },
+      "top_k": {
+        "k": 5,
+        "canonical_json_bytes": 506,
+        "sha256": "682e6c002b9fe5299977460a844857c86f117c3d97f22afb72c7dcfd4dd47a52",
+        "verified_independent_reference": true,
+        "result": [
+          {
+            "content": "Fictional record fictional-00000",
+            "role": "fixture-assistant",
+            "similarity": 1.0
+          },
+          {
+            "content": "Fictional record fictional-00001",
+            "role": "fixture-user",
+            "similarity": 0.9950371902099893
+          },
+          {
+            "content": "Fictional record fictional-00002",
+            "role": "fixture-assistant",
+            "similarity": 0.9805806756909201
+          },
+          {
+            "content": "Fictional record fictional-00003",
+            "role": "fixture-user",
+            "similarity": 0.9438583563660174
+          },
+          {
+            "content": "Fictional record fictional-00004",
+            "role": "fixture-assistant",
+            "similarity": 0.8944271909999159
+          }
+        ]
+      },
+      "fresh_process_wall": {
+        "n": 6,
+        "p50_ms": 213.70202,
+        "p95_ms": 279.941535,
+        "min_ms": 143.634172,
+        "max_ms": 279.941535,
+        "samples_ms": [
+          268.736735,
+          238.247969,
+          279.941535,
+          189.156071,
+          143.634172,
+          151.895637
+        ]
+      },
+      "fresh_process_search_only": {
+        "n": 6,
+        "p50_ms": 9.252554,
+        "p95_ms": 19.359761,
+        "min_ms": 7.708084,
+        "max_ms": 19.359761,
+        "samples_ms": [
+          19.359761,
+          7.708084,
+          11.180931,
+          9.298057,
+          9.20705,
+          7.767114
+        ]
+      },
+      "repeated_search": {
+        "n": 20,
+        "p50_ms": 7.219626,
+        "p95_ms": 12.129614,
+        "min_ms": 5.489974,
+        "max_ms": 18.797347,
+        "samples_ms": [
+          7.875368,
+          8.823549,
+          8.004903,
+          6.926343,
+          6.885842,
+          6.8383,
+          6.525559,
+          6.596064,
+          5.489974,
+          9.269833,
+          6.179175,
+          18.797347,
+          12.129614,
+          7.881788,
+          6.506489,
+          7.694595,
+          6.523004,
+          7.512909,
+          7.795587,
+          5.574963
+        ]
+      }
+    },
+    "1000": {
+      "fixture": {
+        "messages": 1000,
+        "embeddings": 1000,
+        "dimensions": 128,
+        "sqlite_file_bytes": 4231168,
+        "vector_json_bytes": 2503762,
+        "logical_rows_sha256": "2202be3f757851df11190e518593e55db9f193b3e18c95164f0117bc99a00b59",
+        "logical_rows_unchanged": true,
+        "sqlite_file_bytes_unchanged": true
+      },
+      "top_k": {
+        "k": 5,
+        "canonical_json_bytes": 506,
+        "sha256": "682e6c002b9fe5299977460a844857c86f117c3d97f22afb72c7dcfd4dd47a52",
+        "verified_independent_reference": true,
+        "result": [
+          {
+            "content": "Fictional record fictional-00000",
+            "role": "fixture-assistant",
+            "similarity": 1.0
+          },
+          {
+            "content": "Fictional record fictional-00001",
+            "role": "fixture-user",
+            "similarity": 0.9950371902099893
+          },
+          {
+            "content": "Fictional record fictional-00002",
+            "role": "fixture-assistant",
+            "similarity": 0.9805806756909201
+          },
+          {
+            "content": "Fictional record fictional-00003",
+            "role": "fixture-user",
+            "similarity": 0.9438583563660174
+          },
+          {
+            "content": "Fictional record fictional-00004",
+            "role": "fixture-assistant",
+            "similarity": 0.8944271909999159
+          }
+        ]
+      },
+      "fresh_process_wall": {
+        "n": 6,
+        "p50_ms": 190.464655,
+        "p95_ms": 283.088634,
+        "min_ms": 161.983102,
+        "max_ms": 283.088634,
+        "samples_ms": [
+          283.088634,
+          184.424118,
+          229.734668,
+          196.505193,
+          161.983102,
+          182.596908
+        ]
+      },
+      "fresh_process_search_only": {
+        "n": 6,
+        "p50_ms": 69.443624,
+        "p95_ms": 99.889848,
+        "min_ms": 51.964362,
+        "max_ms": 99.889848,
+        "samples_ms": [
+          99.889848,
+          55.745274,
+          77.640601,
+          69.427083,
+          51.964362,
+          69.460164
+        ]
+      },
+      "repeated_search": {
+        "n": 20,
+        "p50_ms": 61.231947,
+        "p95_ms": 67.53921,
+        "min_ms": 55.729791,
+        "max_ms": 71.270568,
+        "samples_ms": [
+          60.630383,
+          61.076207,
+          56.405992,
+          56.205048,
+          57.328776,
+          57.751305,
+          71.270568,
+          67.53921,
+          59.992961,
+          61.618396,
+          55.729791,
+          62.570584,
+          63.976599,
+          61.387688,
+          66.031072,
+          63.264323,
+          60.974133,
+          61.999652,
+          63.033224,
+          56.227493
+        ]
+      }
+    },
+    "5000": {
+      "fixture": {
+        "messages": 5000,
+        "embeddings": 5000,
+        "dimensions": 128,
+        "sqlite_file_bytes": 21151744,
+        "vector_json_bytes": 12558803,
+        "logical_rows_sha256": "ecaf6f9a2a8acdf2ba7a3d7654db32a00fe5ae8326a10e8057e497213f614d83",
+        "logical_rows_unchanged": true,
+        "sqlite_file_bytes_unchanged": true
+      },
+      "top_k": {
+        "k": 5,
+        "canonical_json_bytes": 506,
+        "sha256": "682e6c002b9fe5299977460a844857c86f117c3d97f22afb72c7dcfd4dd47a52",
+        "verified_independent_reference": true,
+        "result": [
+          {
+            "content": "Fictional record fictional-00000",
+            "role": "fixture-assistant",
+            "similarity": 1.0
+          },
+          {
+            "content": "Fictional record fictional-00001",
+            "role": "fixture-user",
+            "similarity": 0.9950371902099893
+          },
+          {
+            "content": "Fictional record fictional-00002",
+            "role": "fixture-assistant",
+            "similarity": 0.9805806756909201
+          },
+          {
+            "content": "Fictional record fictional-00003",
+            "role": "fixture-user",
+            "similarity": 0.9438583563660174
+          },
+          {
+            "content": "Fictional record fictional-00004",
+            "role": "fixture-assistant",
+            "similarity": 0.8944271909999159
+          }
+        ]
+      },
+      "fresh_process_wall": {
+        "n": 6,
+        "p50_ms": 550.662901,
+        "p95_ms": 631.318337,
+        "min_ms": 484.880815,
+        "max_ms": 631.318337,
+        "samples_ms": [
+          631.318337,
+          488.885289,
+          605.469402,
+          484.880815,
+          563.429978,
+          537.895825
+        ]
+      },
+      "fresh_process_search_only": {
+        "n": 6,
+        "p50_ms": 383.403819,
+        "p95_ms": 469.88773,
+        "min_ms": 346.243527,
+        "max_ms": 469.88773,
+        "samples_ms": [
+          469.88773,
+          357.801442,
+          410.897183,
+          346.243527,
+          399.731861,
+          367.075777
+        ]
+      },
+      "repeated_search": {
+        "n": 20,
+        "p50_ms": 293.470194,
+        "p95_ms": 404.364942,
+        "min_ms": 252.271009,
+        "max_ms": 447.556882,
+        "samples_ms": [
+          382.936591,
+          404.364942,
+          339.942124,
+          310.403955,
+          318.438967,
+          290.403602,
+          288.534859,
+          447.556882,
+          279.618601,
+          252.271009,
+          279.243644,
+          310.956404,
+          296.536787,
+          271.754871,
+          337.164729,
+          304.302528,
+          281.532701,
+          286.586015,
+          282.340021,
+          270.584803
+        ]
+      }
+    }
+  },
+  "provider_request_attempts": 0,
+  "limits": "wall-clock only; synthetic vector dimension, no model/embedding latency or relevance, actual records, privacy/security, memory footprint, cross-machine speed, package or desktop readiness claim"
+}
