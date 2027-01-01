@@ -4,7 +4,7 @@ Synapse v1.0 — The connection between you and the right intelligence.
 
 Usage:
   python main.py             → CLI mode
-  python main.py --web       → Web UI (localhost:7860)
+  python main.py --web       → Web UI (127.0.0.1:7860)
   python main.py --status    → System status check
   python main.py --benchmark → Run switcher accuracy benchmark
 """
@@ -53,6 +53,7 @@ def main():
 
     from core.logger import get_logger
     log = get_logger("synapse")
+    from interfaces.local_access import run_api, run_legacy_web
     log.info("Synapse starting")
 
     if args.status:
@@ -61,23 +62,19 @@ def main():
         from tools.benchmark import run_benchmark
         run_benchmark()
     elif args.serve:
-        import uvicorn
-        log.info("Starting Synapse Unified System at http://localhost:8000")
+        log.info("Starting Synapse Unified System at http://127.0.0.1:8000")
         print("\n⚡ SYNAPSE UNIFIED SYSTEM ACTIVE")
-        print("🌍 Access Neural Dashboard → http://localhost:8000")
-        uvicorn.run("interfaces.api:app", host="0.0.0.0", port=8000, reload=False)
+        print("🌍 Access Neural Dashboard → http://127.0.0.1:8000")
+        run_api(reload=False)
     elif args.api:
-        import uvicorn
-        log.info("Starting Synapse API at http://localhost:8000")
-        print("⚡ Synapse API Engine → http://localhost:8000")
-        uvicorn.run("interfaces.api:app", host="0.0.0.0", port=8000, reload=True)
+        log.info("Starting Synapse API at http://127.0.0.1:8000")
+        print("⚡ Synapse API Engine → http://127.0.0.1:8000")
+        run_api(reload=True)
     elif args.web:
         from interfaces.webui import build_ui
-        log.info("Starting Web UI at http://localhost:7860")
-        print("⚡ Synapse Web UI → http://localhost:7860")
-        demo = build_ui()
-        demo.queue()
-        demo.launch(server_name="0.0.0.0", server_port=7860)
+        log.info("Starting Web UI at http://127.0.0.1:7860")
+        print("⚡ Synapse Web UI → http://127.0.0.1:7860")
+        run_legacy_web(build_ui)
     else:
         from interfaces.cli import run_cli
         run_cli()
