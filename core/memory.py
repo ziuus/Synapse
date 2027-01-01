@@ -3,6 +3,22 @@ import sqlite3
 import numpy as np
 from pathlib import Path
 import requests
+from contextlib import closing
+
+def _unit_vector(value):
+    """Return a finite one-dimensional unit vector or None."""
+    try:
+        vector = np.asarray(value, dtype=np.float64)
+        if vector.ndim != 1 or not vector.size or not np.isfinite(vector).all():
+            return None
+        with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+            norm = np.linalg.norm(vector)
+        if not np.isfinite(norm) or norm <= 0:
+            return None
+        return vector / norm
+    except (ValueError, TypeError, OverflowError):
+        return None
+
 
 class VectorMemory:
     def __init__(self, db_path="data/synapse.db"):
@@ -34,33 +50,40 @@ class VectorMemory:
 
     def store(self, message_id, text):
         embedding = self.get_embedding(text)
-        if embedding:
-            conn = sqlite3.connect(self.db_path)
-            c = conn.cursor()
-            c.execute("INSERT OR REPLACE INTO embeddings (message_id, vector) VALUES (?, ?)",
-                      (message_id, json.dumps(embedding)))
+        unit = _unit_vector(embedding)
+        if unit is None:
+            return
+
+        # Keep the original finite values and skip invalid replacements.
+        vector = np.asarray(embedding, dtype=np.float64).tolist()
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            conn.execute("INSERT OR REPLACE INTO embeddings (message_id, vector) VALUES (?, ?)",
+                         (message_id, json.dumps(vector, allow_nan=False)))
             conn.commit()
-            conn.close()
 
     def search(self, query_text, limit=3):
-        query_vec = self.get_embedding(query_text)
-        if not query_vec:
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
+            return []
+        query_vec = _unit_vector(self.get_embedding(query_text))
+        if query_vec is None:
             return []
 
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        c = conn.cursor()
-        c.execute("SELECT m.*, e.vector FROM messages m JOIN embeddings e ON m.id = e.message_id")
-        rows = c.fetchall()
-        
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT m.*, e.vector FROM messages m JOIN embeddings e ON m.id = e.message_id ORDER BY m.id"
+            ).fetchall()
+
         results = []
         for row in rows:
-            vec = json.loads(row["vector"])
-            # Simple Cosine Similarity
-            similarity = np.dot(query_vec, vec) / (np.linalg.norm(query_vec) * np.linalg.norm(vec))
+            try:
+                vec = _unit_vector(json.loads(row["vector"]))
+            except (ValueError, TypeError):
+                continue
+            if vec is None or vec.shape != query_vec.shape:
+                continue
+            similarity = float(np.clip(np.dot(query_vec, vec), -1.0, 1.0))
             results.append({"content": row["content"], "role": row["role"], "similarity": similarity})
-        
-        conn.close()
-        # Sort by similarity
+
         results.sort(key=lambda x: x["similarity"], reverse=True)
         return results[:limit]
