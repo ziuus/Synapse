@@ -89,7 +89,7 @@ Choose an exact session ID or explicitly opt into all existing sessions. The fin
 
 Use `--history-limit 20 --history-offset 20` for the next page, or `--history-db /path/to/your/existing/synapse.db` to choose another existing local history. Results sort newest stored timestamp first, then ascending message ID for deterministic ties; offsets can shift if history changes between pages. The command reads the canonical current records and ignores orphaned messages, never creates a missing DB or a second plaintext index, and has a best-effort local query time budget. It does not migrate legacy tables or claim encryption; the underlying SQLite connection is read-only, although SQLite may use normal locking/WAL sidecar files. Narrow the date range/session if a very large history times out. No web endpoint is added.
 
-Run `python -m unittest discover -s tests -p test_history_search.py -v` for the fictional local database regressions.
+Run `python -m unittest discover -s tests -p test_history_search.py -v` for the fictional local database regressions. See the [measured offline history-search benchmark](HISTORY_SEARCH_BENCHMARK.md) for 1K, 10K and 50K fictional-message histories.
 
 
 ---
