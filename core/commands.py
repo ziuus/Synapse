@@ -2,7 +2,7 @@ import re
 import importlib
 import os
 from pathlib import Path
-from skills.web_search import search_internet, format_search_results
+from skills.web_search import manual_search_query
 
 class CommandEngine:
     def __init__(self, switcher, manager):
@@ -43,11 +43,18 @@ class CommandEngine:
         return command, mention, clean_text
 
     def execute(self, text: str):
+        manual_query = manual_search_query(text)
+        if manual_query is not None:
+            # Route only; the chat entrypoint is the sole built-in web-search caller.
+            return "chat", self.switcher.models["chat"]["name"], manual_query, "manual web search"
         command, mention, query = self.parse(text)
+        # Embedded/empty/undocumented search commands are not external consent.
+        if command == "search" or command == "research":
+            return None, None, text, None
         
         if command == "help":
             help_text = """### SYNAPSE COMMANDS:
-- `/search [query]` : Manual web research.
+- `/search <query>` : Explicit web research; sends this single-line query outside the device.
 - `/code [query]` : Force code expert.
 - `/vision [query]` : Force vision expert.
 - `/summarize` : Summarize the current conversation.
@@ -73,10 +80,7 @@ class CommandEngine:
                 return "chat", self.switcher.models["chat"]["name"], f"Error in custom command /{command}: {e}", "command error"
 
         # Override routing if @mention or /command exists
-        if command == "search" or command == "research":
-            results = search_internet(query or "latest news")
-            return "chat", self.switcher.models["chat"]["name"], f"Manual search: {format_search_results(results)}", "slash command"
-            
+
         if command == "code":
             return "code", self.switcher.models["code"]["name"], query, "slash command"
 
