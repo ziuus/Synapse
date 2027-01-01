@@ -1,9 +1,8 @@
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.responses import StreamingResponse, FileResponse
-from fastapi.middleware.cors import CORSMiddleware
+from interfaces.local_access import install_local_access, run_api
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import uvicorn
 import time
 import json
 import os
@@ -35,13 +34,7 @@ log = get_logger("synapse.api")
 
 app = FastAPI(title="Synapse Agentic API", version="1.1")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+install_local_access(app)
 
 switcher = Switcher()
 manager = ModelManager()
@@ -408,4 +401,4 @@ async def create_skill(req: dict):
     return {"status": "created", "path": str(path)}
 
 if __name__ == "__main__":
-    uvicorn.run("interfaces.api:app", host="0.0.0.0", port=8000, reload=True)
+    run_api(reload=True)

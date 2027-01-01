@@ -206,6 +206,5 @@ def build_ui():
 
 
 if __name__ == "__main__":
-    demo = build_ui()
-    demo.queue()
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    from interfaces.local_access import run_legacy_web
+    run_legacy_web(build_ui)

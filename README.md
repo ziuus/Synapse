@@ -6,7 +6,7 @@
 [![Ollama: Local](https://img.shields.io/badge/Inference-Ollama-white.svg)](https://ollama.com)
 [![UI: Antigravity](https://img.shields.io/badge/UI-Antigravity-68BA7F.svg)](#)
 
-Synapse is a sophisticated, privacy-first personal assistant designed for elite productivity. It leverages a **Council of Experts** architecture—a cluster of specialized Small Language Models (SLMs) orchestrated by a lightweight neural switcher—to provide coding, research, and OS-level automation directly on your machine.
+Synapse is a sophisticated, local-first experimental personal assistant designed for elite productivity. It leverages a **Council of Experts** architecture—a cluster of specialized Small Language Models (SLMs) orchestrated by a lightweight neural switcher—to provide coding, research, and OS-level automation directly on your machine.
 
 ---
 
@@ -69,6 +69,12 @@ bash install.sh
 python main.py --serve
 ```
 
+### Local access and privacy limits
+
+The bundled API, unified dashboard and legacy web interface bind to IPv4 loopback (127.0.0.1) by default: http://127.0.0.1:8000 and http://127.0.0.1:7860. The API only accepts the expected local Host values and, when a browser supplies an Origin, the local dashboard or dev UI origins on ports 8000 and 3000. These are browser boundary checks, **not authentication or authorization**. Other trusted processes on the same machine can still access the API; do not expose it through a reverse proxy, port forwarding, LAN or the public internet. Custom desktop webview origins have not been validated.
+
+Chat/history and memory are ordinary local SQLite files without application-level encryption. Use appropriate OS account permissions and device encryption for sensitive records; do not assume encryption, isolation or secure deletion from this app. Optional external web-search features can send search terms outside your machine; local model inference does not make every action offline. Do not use external search with sensitive terms. These defaults do not certify the full assistant or OS-level actions as safe.
+
 ## Search saved chats offline
 
 From the Synapse repository, search your already saved local SQLite history without starting Ollama, the API, or the GUI:
@@ -98,7 +104,7 @@ Run `python -m unittest discover -s tests -p test_history_search.py -v` for the 
 | **Neural Dashboard** | Next.js 16 / React 19 |
 | **Design System** | Antigravity Emerald Glow |
 | **Motion Engine** | GSAP / Framer Motion |
-| **Persistence** | SQLite (Encrypted) |
+| **Persistence** | Ordinary local SQLite files (no application-level encryption) |
 
 ---
 
