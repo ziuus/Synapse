@@ -69,6 +69,23 @@ bash install.sh
 python main.py --serve
 ```
 
+## Search saved chats offline
+
+From the Synapse repository, search your already saved local SQLite history without starting Ollama, the API, or the GUI:
+
+```bash
+python main.py --search-history "orchard" --session-id YOUR_SESSION_ID
+python main.py --search-history "orchard" --all-sessions --history-role user --from-date 2026-12-24 --to-date 2026-12-31
+python main.py --search-history - --all-sessions
+```
+
+Choose an exact session ID or explicitly opt into all existing sessions. The final example reads one search line from stdin to avoid putting the term in command-line arguments (input may still be echoed by your terminal). Search is literal and case-sensitive, not semantic or wildcard-based. Date bounds are inclusive, use the date part of the original stored timestamp, and do not infer or convert time zones. Results are JSON with message/session IDs, stored roles/timestamps and an excerpt of at most 320 characters. Output may contain private chat text; do not paste it into untrusted services.
+
+Use `--history-limit 20 --history-offset 20` for the next page, or `--history-db /path/to/your/existing/synapse.db` to choose another existing local history. Results sort newest stored timestamp first, then ascending message ID for deterministic ties; offsets can shift if history changes between pages. The command reads the canonical current records and ignores orphaned messages, never creates a missing DB or a second plaintext index, and has a best-effort local query time budget. It does not migrate legacy tables or claim encryption; the underlying SQLite connection is read-only, although SQLite may use normal locking/WAL sidecar files. Narrow the date range/session if a very large history times out. No web endpoint is added.
+
+Run `python -m unittest discover -s tests -p test_history_search.py -v` for the fictional local database regressions.
+
+
 ---
 
 ## 📊 Technical Stack

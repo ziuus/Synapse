@@ -11,9 +11,6 @@ Usage:
 
 import sys
 import argparse
-from core.logger import get_logger
-
-log = get_logger("synapse")
 
 
 def check_status():
@@ -43,8 +40,19 @@ def main():
     parser.add_argument("--api",       action="store_true", help="Launch FastAPI Backend")
     parser.add_argument("--status",    action="store_true", help="System status")
     parser.add_argument("--benchmark", action="store_true", help="Benchmark switcher accuracy")
+    from interfaces import history_search
+    history_search.add_arguments(parser)
     args = parser.parse_args()
 
+    if args.search_history is not None:
+        if any((args.status, args.benchmark, args.serve, args.api, args.web)):
+            parser.error("history search cannot be combined with launch or model modes")
+        return history_search.run(args)
+    if history_search.has_filters(args):
+        parser.error("history filters require --search-history")
+
+    from core.logger import get_logger
+    log = get_logger("synapse")
     log.info("Synapse starting")
 
     if args.status:
@@ -76,4 +84,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
