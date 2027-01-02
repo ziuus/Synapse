@@ -41,6 +41,13 @@ def date_string(value):
     return value
 
 
+def _text_excerpt(content, query):
+    # SQLite substr stops at embedded NUL even when instr finds the term beyond
+    # it. Python slices the complete Unicode string, including control characters.
+    start = max(0, content.find(query) - 32)
+    return content[start:start + 320]
+
+
 def search_messages(path, query, *, session_id=None, all_sessions=False,
                     role=None, from_date=None, to_date=None, limit=20, offset=0):
     """Read only canonical current message rows; return bounded excerpts, never a new index."""
@@ -77,6 +84,7 @@ def search_messages(path, query, *, session_id=None, all_sessions=False,
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as conn:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA query_only=ON")
+        conn.create_function("history_text_excerpt", 2, _text_excerpt, deterministic=True)
         deadline = time.monotonic() + 5
         conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 10000)
         conn.execute("BEGIN")
@@ -84,13 +92,17 @@ def search_messages(path, query, *, session_id=None, all_sessions=False,
                 "SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone():
             raise ValueError("session not found")
         # 320 characters preserves the complete maximum-length term plus context.
-        # SQLite instr/substr use character positions, not UTF-8 byte offsets.
+        # Use native SQLite slicing for ordinary rows; the fallback returns
+        # only the bounded slice even for long control-bearing messages.
         sql = """SELECT m.id, m.session_id, m.role, m.created_at,
-                        substr(m.content, max(1, instr(m.content, ?) - 32), 320) AS excerpt
+                        CASE WHEN instr(m.content, char(0)) > 0
+                             THEN history_text_excerpt(m.content, ?)
+                             ELSE substr(m.content, max(1, instr(m.content, ?) - 32), 320)
+                        END AS excerpt
                  FROM messages AS m JOIN sessions AS s ON s.id = m.session_id
                  WHERE """ + " AND ".join(filters) + """
                  ORDER BY m.created_at DESC, m.id ASC LIMIT ? OFFSET ?"""
-        return [dict(row) for row in conn.execute(sql, [query, *values, limit, offset])]
+        return [dict(row) for row in conn.execute(sql, [query, query, *values, limit, offset])]
 
 
 def run(args):
